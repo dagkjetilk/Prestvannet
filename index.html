@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Prestvannet"/>
+<meta name="theme-color" content="#FFF0F5"/>
+<title>Prestvannet – løpelogg</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#FFF0F5;font-family:'DM Sans',sans-serif}
+body{display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
+#app{width:100%;max-width:430px;min-height:100vh;background:#FFF8FA;padding:0 0 90px;position:relative;overflow-x:hidden}
+
+.header{background:linear-gradient(160deg,#FFD6E8 0%,#FFF0F5 100%);padding:28px 20px 18px;text-align:center;border-bottom:1px solid #FFCCE0;position:relative}
+.header h1{font-family:'Playfair Display',serif;font-size:28px;color:#B84060;font-weight:500;letter-spacing:-0.3px}
+.header p{font-size:12px;color:#C07090;margin-top:3px}
+.settings-btn{position:absolute;top:22px;right:16px;background:none;border:none;cursor:pointer;padding:6px;border-radius:10px;font-size:20px}
+.settings-btn:active{background:#FFD6E8}
+
+nav{display:flex;gap:0;background:#FFE8F0;padding:6px;margin:16px 16px 0;border-radius:16px}
+nav button{flex:1;padding:9px 6px;border:none;background:none;border-radius:11px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;color:#A06070;cursor:pointer;transition:all 0.2s}
+nav button.on{background:white;color:#C4607A;box-shadow:0 2px 8px rgba(200,80,100,0.12)}
+
+.page{display:none;padding:16px}
+.page.on{display:block}
+
+.lake-wrap{margin-bottom:14px}
+.lake-wrap svg{width:100%;display:block;border-radius:18px;overflow:hidden}
+
+.pr-card{background:linear-gradient(135deg,#FFD6E8,#FFDDE8);border-radius:18px;padding:18px 20px;text-align:center;margin-bottom:12px;position:relative;overflow:hidden}
+.pr-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.25);border-radius:50%}
+.pr-card::after{content:'';position:absolute;bottom:-30px;left:-10px;width:100px;height:100px;background:rgba(255,255,255,0.15);border-radius:50%}
+.pr-label{font-size:11px;color:#C47090;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:4px;position:relative;z-index:1}
+.pr-time{font-family:'Playfair Display',serif;font-size:56px;font-weight:500;color:#B84060;line-height:1;position:relative;z-index:1}
+.pr-date{font-size:12px;color:#D07090;margin-top:4px;position:relative;z-index:1}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-card{border-radius:14px;padding:14px;text-align:center}
+.stat-card.green{background:#E8F5E0}
+.stat-card.blue{background:#E0EAF8}
+.stat-label{font-size:11px;margin-bottom:4px}
+.stat-card.green .stat-label{color:#5A9060}
+.stat-card.blue .stat-label{color:#5060A0}
+.stat-val{font-family:'Playfair Display',serif;font-size:30px;font-weight:500}
+.stat-card.green .stat-val{color:#3A7040}
+.stat-card.blue .stat-val{color:#3050A0}
+
+.form-card{background:white;border:1.5px solid #FFD0E0;border-radius:18px;padding:16px 18px;margin-bottom:14px}
+.form-card h3{font-size:14px;font-weight:500;color:#5C3D4E;margin-bottom:14px}
+
+.upload-zone{border:2px dashed #FFB8D0;border-radius:14px;padding:20px 16px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:14px;background:#FFF8FA}
+.upload-zone:hover{border-color:#F4A0B5;background:#FFF0F5}
+.upload-zone input[type=file]{display:none}
+.upload-zone-icon{font-size:30px;margin-bottom:6px}
+.upload-zone-text{font-size:13px;color:#C07090;font-weight:500}
+.upload-zone-sub{font-size:11px;color:#D0A0B0;margin-top:3px}
+
+.preview-img{width:100%;border-radius:12px;margin-bottom:12px;display:none;max-height:200px;object-fit:cover}
+
+.ai-result{background:#FFF0F8;border:1.5px solid #FFD0E8;border-radius:14px;padding:14px;margin-bottom:14px;display:none}
+.ai-result-title{font-size:12px;color:#C47090;font-weight:500;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.ai-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ai-field{background:white;border-radius:10px;padding:9px 10px}
+.ai-field-label{font-size:10px;color:#B08898;margin-bottom:2px}
+.ai-field-val{font-size:15px;font-weight:500;color:#5C3D4E;font-family:'Playfair Display',serif}
+.zones-bar{display:flex;border-radius:8px;overflow:hidden;height:18px;margin-top:6px;margin-bottom:8px}
+.zones-bar div{display:flex;align-items:center;justify-content:center;font-size:9px;color:white;font-weight:500;overflow:hidden}
+
+.scanning{display:none;text-align:center;padding:16px;color:#C07090;font-size:13px}
+.scanning-dots{display:inline-flex;gap:5px;margin-left:6px}
+.scanning-dots span{width:6px;height:6px;border-radius:50%;background:#F4A0B5;animation:bounce 1.2s infinite}
+.scanning-dots span:nth-child(2){animation-delay:0.2s}
+.scanning-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,80%,100%{transform:scale(0.6);opacity:0.5}40%{transform:scale(1);opacity:1}}
+
+.divider{display:flex;align-items:center;gap:10px;margin:12px 0;color:#D0A8B8;font-size:11px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#FFD8E8}
+
+.time-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}
+.time-input-wrap{text-align:center}
+.time-input-wrap input{width:76px;height:64px;border:2px solid #FFD0E0;border-radius:14px;font-size:26px;font-weight:500;text-align:center;font-family:'Playfair Display',serif;color:#5C3D4E;background:#FFF8FA;outline:none;-moz-appearance:textfield}
+.time-input-wrap input::-webkit-inner-spin-button,.time-input-wrap input::-webkit-outer-spin-button{-webkit-appearance:none}
+.time-input-wrap input:focus{border-color:#F4A0B5;box-shadow:0 0 0 3px rgba(244,160,181,0.15)}
+.time-input-wrap label{display:block;font-size:11px;color:#B08898;margin-top:5px}
+.colon{font-size:36px;color:#F4A0B5;font-weight:300;padding-bottom:20px}
+.add-btn{width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#F4A0B5,#E08090);color:white;font-size:15px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:all 0.2s}
+.add-btn:active{transform:scale(0.97);filter:brightness(0.95)}
+.reset-link{display:block;text-align:center;font-size:11px;color:#D0A0B0;margin-top:10px;cursor:pointer}
+.err{font-size:12px;color:#E05050;text-align:center;margin-top:8px;display:none}
+
+.rating-wrap{margin-bottom:16px}
+.rating-label-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rating-label-row span{font-size:11px;color:#B08898}
+.rating-emoji{font-size:28px;text-align:center;margin-bottom:8px;transition:all 0.2s;display:block;line-height:1}
+.rating-text{font-size:12px;font-weight:500;text-align:center;margin-bottom:10px;transition:color 0.3s}
+.rating-track{position:relative;height:10px;border-radius:10px;margin:0 4px;cursor:pointer}
+.rating-track input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;z-index:2}
+.rating-fill{position:absolute;left:0;top:0;height:100%;border-radius:10px;transition:width 0.15s,background 0.3s;pointer-events:none}
+.rating-thumb{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:white;border:3px solid #F4A0B5;transform:translate(-50%,-50%);transition:left 0.15s,border-color 0.3s;pointer-events:none;box-shadow:0 2px 8px rgba(200,100,120,0.2)}
+
+.runs-label{font-size:12px;color:#A87890;margin-bottom:8px;font-weight:500}
+.run-item{border-radius:13px;margin-bottom:8px;overflow:hidden}
+.run-item.rec{background:#FFE4EC;border:1px solid #F4A0B5}
+.run-item.norm{background:#F8F0F4;border:1px solid #EEDEEA}
+.run-item-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px}
+.run-item-left .run-date{font-size:13px;color:#5C3D4E}
+.run-item-left .rec-badge{font-size:10px;color:#C4607A;margin-top:2px;display:flex;align-items:center;gap:3px}
+.run-meta{display:flex;gap:8px;font-size:11px;color:#A08090;margin-top:2px;flex-wrap:wrap}
+.run-time{font-family:'Playfair Display',serif;font-size:24px}
+.run-item.rec .run-time{color:#C4607A}
+.run-item.norm .run-time{color:#8C6577}
+.run-zones-mini{display:flex;height:5px}
+.run-zones-mini div{flex:0 0 auto}
+
+.empty{text-align:center;padding:3rem 1rem;color:#B08898}
+.empty svg{display:block;margin:0 auto 14px}
+.empty p{font-size:14px}
+
+.chart-wrap{background:white;border-radius:18px;padding:16px;border:1px solid #FFD8E8;margin-bottom:12px}
+.chart-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cm{border-radius:12px;padding:10px;text-align:center}
+.cm.p{background:#FFE4EC}.cm.b{background:#E8F0FF}.cm.g{background:#E8F5E0}
+.cm-l{font-size:10px;margin-bottom:2px}
+.cm.p .cm-l{color:#C4607A}.cm.b .cm-l{color:#6070B0}.cm.g .cm-l{color:#508050}
+.cm-v{font-family:'Playfair Display',serif;font-size:20px;font-weight:500}
+.cm.p .cm-v{color:#B84060}.cm.b .cm-v{color:#3050A0}.cm.g .cm-v{color:#386038}
+
+.hr-section{background:white;border-radius:18px;padding:16px;border:1px solid #FFD8E8;margin-bottom:12px}
+.hr-section h4{font-size:13px;font-weight:500;color:#5C3D4E;margin-bottom:10px}
+.hr-run-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #FFF0F5}
+.hr-run-row:last-child{border-bottom:none}
+.hr-run-num{font-size:12px;color:#B08898;width:22px;flex-shrink:0}
+.hr-zones-bar{flex:1;display:flex;border-radius:6px;overflow:hidden;height:14px}
+.hr-avg{font-size:12px;color:#C4607A;font-family:'Playfair Display',serif;width:44px;text-align:right;flex-shrink:0}
+
+.badges-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.badge-card{border-radius:16px;padding:16px 12px;text-align:center;transition:all 0.3s}
+.badge-card.earned{background:#FFE4EC}
+.badge-card.locked{background:#F5F0F2;opacity:0.55}
+.badge-icon{margin:0 auto 10px}
+.badge-name{font-size:13px;font-weight:500;margin-bottom:3px}
+.badge-card.earned .badge-name{color:#C4607A}
+.badge-card.locked .badge-name{color:#A09098}
+.badge-desc{font-size:11px;line-height:1.4}
+.badge-card.earned .badge-desc{color:#E08090}
+.badge-card.locked .badge-desc{color:#B8A8B0}
+
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(80,30,50,0.35);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:white;border-radius:20px;padding:24px;width:100%;max-width:360px}
+.modal h3{font-size:16px;font-weight:500;color:#5C3D4E;margin-bottom:6px}
+.modal p{font-size:12px;color:#A08090;margin-bottom:16px;line-height:1.7}
+.modal input{width:100%;border:1.5px solid #FFD0E0;border-radius:12px;padding:11px 14px;font-size:14px;font-family:'DM Sans',sans-serif;color:#5C3D4E;outline:none;margin-bottom:12px}
+.modal input:focus{border-color:#F4A0B5}
+.modal-btns{display:flex;gap:8px}
+.modal-btns button{flex:1;padding:11px;border:none;border-radius:12px;font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;font-weight:500}
+.modal-save{background:linear-gradient(135deg,#F4A0B5,#E08090);color:white}
+.modal-cancel{background:#F5F0F2;color:#A08090}
+
+#confetti-layer{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(100vh) rotate(720deg)}}
+@keyframes lap{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes pop{0%{transform:scale(0.9);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop 0.4s ease-out}
+
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:white;border:1.5px solid #FFD0E0;border-radius:18px;padding:14px 20px;font-size:14px;font-family:'DM Sans',sans-serif;color:#5C3D4E;text-align:center;max-width:320px;width:calc(100% - 40px);z-index:1000;opacity:0;transition:opacity 0.35s,transform 0.35s;pointer-events:none;box-shadow:0 4px 20px rgba(200,100,130,0.15);line-height:1.5}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>Prestvannet</h1>
+    <p>din personlige løpelogg</p>
+    <button class="settings-btn" onclick="openSettings()">⚙️</button>
+  </div>
+
+  <nav>
+    <button class="on" onclick="go('home',this)">Hjem</button>
+    <button onclick="go('prog',this)">Fremgang</button>
+    <button onclick="go('badge',this)">Badges</button>
+  </nav>
+
+  <div id="page-home" class="page on">
+    <div class="lake-wrap">
+      <svg viewBox="0 0 340 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="340" height="200" fill="#FFF0F5"/>
+        <polygon points="20,95 55,42 90,95" fill="#C8E0B8" opacity="0.8"/>
+        <polygon points="250,88 285,38 318,88" fill="#C8E0B8" opacity="0.8"/>
+        <polygon points="0,95 25,58 50,95" fill="#B8D4A8" opacity="0.6"/>
+        <ellipse cx="170" cy="114" rx="118" ry="70" fill="#B8DCF0"/>
+        <line x1="120" y1="102" x2="150" y2="102" stroke="#D8EEF8" stroke-width="2"/>
+        <line x1="168" y1="120" x2="205" y2="120" stroke="#D8EEF8" stroke-width="2"/>
+        <line x1="132" y1="132" x2="155" y2="132" stroke="#D8EEF8" stroke-width="1.5"/>
+        <ellipse cx="170" cy="114" rx="122" ry="74" fill="none" stroke="#98B890" stroke-width="5"/>
+        <ellipse cx="170" cy="114" rx="122" ry="74" fill="none" stroke="#F4A0B5" stroke-width="2.5" stroke-dasharray="9,5" opacity="0.8"/>
+        <circle cx="58" cy="70" r="8" fill="#7FB07A"/><circle cx="76" cy="54" r="6" fill="#9EC898"/>
+        <circle cx="100" cy="46" r="8" fill="#6EA06A"/><circle cx="126" cy="42" r="6" fill="#9EC898"/>
+        <circle cx="155" cy="40" r="7" fill="#7FB07A"/><circle cx="184" cy="40" r="6" fill="#9EC898"/>
+        <circle cx="213" cy="44" r="7" fill="#7FB07A"/><circle cx="239" cy="56" r="6" fill="#9EC898"/>
+        <circle cx="260" cy="72" r="8" fill="#6EA06A"/><circle cx="276" cy="98" r="6" fill="#9EC898"/>
+        <circle cx="278" cy="128" r="7" fill="#7FB07A"/><circle cx="265" cy="157" r="6" fill="#9EC898"/>
+        <circle cx="244" cy="172" r="7" fill="#6EA06A"/><circle cx="88" cy="170" r="6" fill="#9EC898"/>
+        <circle cx="64" cy="155" r="7" fill="#7FB07A"/><circle cx="50" cy="128" r="6" fill="#9EC898"/>
+        <text x="170" y="119" text-anchor="middle" font-size="12" fill="#6898B0" font-family="Georgia,serif" font-style="italic">Prestvannet</text>
+        <circle r="9" fill="#F4A0B5" stroke="white" stroke-width="3"
+          style="offset-path:path('M 292,114 C 292,155 235,188 170,188 C 105,188 48,155 48,114 C 48,73 105,40 170,40 C 235,40 292,73 292,114 Z');animation:lap 6s linear infinite;offset-rotate:0deg"/>
+      </svg>
+    </div>
+
+    <div class="pr-card" id="pr-card">
+      <div class="pr-label">Personlig rekord</div>
+      <div class="pr-time" id="pr-time">--:--</div>
+      <div class="pr-date" id="pr-date">Ingen løp registrert ennå</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card green"><div class="stat-label">Antall løp</div><div class="stat-val" id="run-count">0</div></div>
+      <div class="stat-card blue"><div class="stat-label">Siste løp</div><div class="stat-val" id="last-run">--:--</div></div>
+    </div>
+
+    <div class="form-card">
+      <h3>Registrer nytt løp</h3>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('img-input').click()">
+        <input type="file" id="img-input" accept="image/*" onchange="handleImage(event)"/>
+        <div class="upload-zone-icon">📸</div>
+        <div class="upload-zone-text">Last opp Garmin-skjermbilde</div>
+        <div class="upload-zone-sub">AI leser tid, puls og pulssoner automatisk</div>
+      </div>
+
+      <img id="preview-img" class="preview-img"/>
+
+      <div class="scanning" id="scanning">
+        Analyserer løpet ditt
+        <span class="scanning-dots"><span></span><span></span><span></span></span>
+      </div>
+
+      <div class="ai-result" id="ai-result">
+        <div class="ai-result-title"><span>✨</span><span>Hentet fra Garmin</span></div>
+        <div class="ai-fields" id="ai-fields"></div>
+        <div style="font-size:10px;color:#C07090;font-weight:500;margin-bottom:4px">Pulssoner</div>
+        <div class="zones-bar" id="zones-bar"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="zones-legend"></div>
+      </div>
+
+      <div class="divider">eller fyll inn manuelt</div>
+
+      <div class="time-row">
+        <div class="time-input-wrap">
+          <input type="number" id="inp-min" min="0" max="99" placeholder="00"/>
+          <label>min</label>
+        </div>
+        <span class="colon">:</span>
+        <div class="time-input-wrap">
+          <input type="number" id="inp-sec" min="0" max="59" placeholder="00"/>
+          <label>sek</label>
+        </div>
+      </div>
+      <div class="divider">hvordan føltes løpet?</div>
+      <div class="rating-wrap">
+        <span class="rating-emoji" id="rating-emoji">😊</span>
+        <div class="rating-text" id="rating-text" style="color:#78B878">Passe</div>
+        <div class="rating-track" id="rating-track" style="background:#EEE0E8">
+          <div class="rating-fill" id="rating-fill" style="width:50%;background:#A8D8A0"></div>
+          <div class="rating-thumb" id="rating-thumb" style="left:50%;border-color:#78B878"></div>
+          <input type="range" min="1" max="5" value="3" id="rating-slider" oninput="updateRating(this.value)" step="1"/>
+        </div>
+        <div class="rating-label-row" style="margin-top:8px;margin-bottom:0">
+          <span>😵 Utmattende</span>
+          <span>🌸 Lett</span>
+        </div>
+      </div>
+
+      <button class="add-btn" onclick="addRun()">Legg til løp 🌸</button>
+      <span class="reset-link" id="reset-link" style="display:none" onclick="resetUpload()">Fjern bilde og start på nytt</span>
+      <div class="err" id="err-msg">Skriv inn en gyldig tid (minst 1 minutt)</div>
+    </div>
+
+    <div class="runs-label">Siste løp</div>
+    <div id="run-list"></div>
+  </div>
+
+  <div id="page-prog" class="page">
+    <div id="prog-empty" class="empty">
+      <svg viewBox="0 0 48 48" width="48">
+        <circle cx="24" cy="39" r="8" fill="#D8EBD5" opacity="0.6"/>
+        <path d="M24 35 L24 9" stroke="#A8C5A0" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M24 9 L16 19 M24 9 L32 19" stroke="#8EC08A" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M16 25 L32 25" stroke="#A8C5A0" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <p>Legg til løp for å se fremgangen din</p>
+    </div>
+    <div id="prog-content" style="display:none">
+      <div class="chart-wrap">
+        <div style="font-size:12px;color:#A87890;font-weight:500;margin-bottom:10px">Tid per runde</div>
+        <div style="position:relative;width:100%;height:220px"><canvas id="prog-chart"></canvas></div>
+        <div class="chart-meta">
+          <div class="cm p"><div class="cm-l">Rekord</div><div class="cm-v" id="cm-best">--</div></div>
+          <div class="cm b"><div class="cm-l">Snitt</div><div class="cm-v" id="cm-avg">--</div></div>
+          <div class="cm g"><div class="cm-l">Siste</div><div class="cm-v" id="cm-last">--</div></div>
+        </div>
+      </div>
+      <div class="hr-section" id="hr-section" style="display:none">
+        <h4>Pulssoner per løp</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="zones-key"></div>
+        <div id="hr-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-badge" class="page">
+    <div class="badges-grid" id="badges-grid"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="settings-modal">
+  <div class="modal">
+    <h3>⚙️ Innstillinger</h3>
+    <p>For å analysere Garmin-skjermbilder trenger appen en Anthropic API-nøkkel. Den lagres kun lokalt på denne enheten.<br><br>Hent nøkkel gratis på <strong style="color:#C4607A">console.anthropic.com</strong></p>
+    <input type="password" id="api-key-input" placeholder="sk-ant-..."/>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeSettings()">Avbryt</button>
+      <button class="modal-save" onclick="saveSettings()">Lagre</button>
+    </div>
+  </div>
+</div>
+
+<div id="confetti-layer"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const KEY='prestvannet_v3';
+const AKEY='prestvannet_apikey';
+let runs=[], chartInst=null, pendingAi=null;
+
+const RATINGS=[
+  {emoji:'😵',label:'Utmattende',color:'#E05858',fill:'#F08888',track:'#FFE0E0'},
+  {emoji:'💪',label:'Krevende',color:'#E09040',fill:'#F0B870',track:'#FFEFD0'},
+  {emoji:'😊',label:'Passe',color:'#78B878',fill:'#A8D8A0',track:'#EEE0E8'},
+  {emoji:'🌿',label:'Bra dag',color:'#4898C8',fill:'#80C0E8',track:'#E0EEF8'},
+  {emoji:'🌸',label:'Lett',color:'#C4607A',fill:'#F4A0B5',track:'#FFE4EC'},
+];
+
+function updateRating(v){
+  const r=RATINGS[v-1];
+  document.getElementById('rating-emoji').textContent=r.emoji;
+  document.getElementById('rating-text').textContent=r.label;
+  document.getElementById('rating-text').style.color=r.color;
+  const pct=((v-1)/4)*100;
+  document.getElementById('rating-fill').style.width=pct+'%';
+  document.getElementById('rating-fill').style.background=r.fill;
+  document.getElementById('rating-thumb').style.left=pct+'%';
+  document.getElementById('rating-thumb').style.borderColor=r.color;
+  document.getElementById('rating-track').style.background=r.track;
+}
+
+const ZC=['#A8D4F0','#78C878','#F0D060','#F0A040','#E05050'];
+const ZL=['Sone 1','Sone 2','Sone 3','Sone 4','Sone 5'];
+
+const BADGES=[
+  {id:'s1',ic:'star',label:'Første runde',desc:'Fullførte sin første runde rundt Prestvannet!',ok:r=>r.length>=1},
+  {id:'hrt',ic:'heart',label:'Trofasthet',desc:'3 løp registrert – du er i gang!',ok:r=>r.length>=3},
+  {id:'s5',ic:'leaf',label:'5 runder',desc:'5 runder rundt vannet!',ok:r=>r.length>=5},
+  {id:'s10',ic:'peak',label:'10 runder',desc:'10 runder – en ekte Prestvannet-løper!',ok:r=>r.length>=10},
+  {id:'t15',ic:'clock',label:'Under 15 min',desc:'Under 15 minutter – nå begynner det å bli seriøst!',ok:r=>r.some(x=>x.s<900)},
+  {id:'t14',ic:'clock',label:'Under 14 min',desc:'Under 14 minutter – du holder på å finne rytmen!',ok:r=>r.some(x=>x.s<840)},
+  {id:'t13',ic:'wind',label:'Under 13 min',desc:'Under 13 minutter – Prestvannet klarer knapt å følge med!',ok:r=>r.some(x=>x.s<780)},
+  {id:'t12',ic:'wind',label:'Under 12 min',desc:'Under 12 minutter – beina dine er rakettar!',ok:r=>r.some(x=>x.s<720)},
+  {id:'t11',ic:'fire',label:'Under 11 min',desc:'Under 11 minutter – er du sikker på at du ikke løp snarveien?!',ok:r=>r.some(x=>x.s<660)},
+  {id:'t10',ic:'fire',label:'Under 10 min',desc:'Under 10 minutter – tosifret er fortid!',ok:r=>r.some(x=>x.s<600)},
+  {id:'t9',ic:'leaf',label:'Under 9 min',desc:'9 minutter. NI. Tromsø har en ny løpelegende!',ok:r=>r.some(x=>x.s<540)},
+  {id:'t8',ic:'leaf',label:'Under 8 min',desc:'Under 8 minutter – nordlyset applauderer!',ok:r=>r.some(x=>x.s<480)},
+  {id:'t7',ic:'peak',label:'Under 7 min',desc:'7 minutter rundt Prestvannet... det er ikke menneskelig!',ok:r=>r.some(x=>x.s<420)},
+  {id:'t6',ic:'peak',label:'Under 6 min',desc:'Under 6 min – ring NRK, dette må på nyhetene!',ok:r=>r.some(x=>x.s<360)},
+  {id:'t5',ic:'trophy',label:'Under 5 min',desc:'UNDER 5 MINUTTER. Legendarisk. Udødelig. Ufattelig!',ok:r=>r.some(x=>x.s<300)},
+];
+
+function fmt(s){return Math.floor(s/60)+':'+(s%60).toString().padStart(2,'0')}
+
+function icon(t,e){
+  const c=e?'#F4A0B5':'#C8B0B8';
+  const p={
+    star:`<polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="${c}"/>`,
+    leaf:`<path d="M12 3C6 3 3 9 3 15C3 21 9 22 12 22C15 22 21 21 21 15C21 9 18 3 12 3Z" fill="${c}" opacity="0.85"/><line x1="12" y1="22" x2="12" y2="11" stroke="white" stroke-width="1.5"/>`,
+    peak:`<polygon points="12,3 22,20 2,20" fill="${c}" opacity="0.85"/><polygon points="7,20 13,10 19,20" fill="${e?'#E07898':'#B8A0A8'}"/>`,
+    clock:`<circle cx="12" cy="12" r="9" stroke="${c}" stroke-width="2" fill="none"/><path d="M12 7L12 12L16 15" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
+    wind:`<path d="M2 8Q8 6 12 8Q16 10 22 8M2 13Q8 11 12 13Q16 15 22 13M2 18Q8 16 12 18Q14 19 17 18" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+    fire:`<path d="M12 2C9 7 7 10 9 14C7 12 6 10 7 8C4 11 4 16 8 18C6 18 5 16 6 15C5 20 8 22 12 22C16 22 20 20 20 16C20 13 17 11 16 10C15 13 14 14 12 16C13 12 12 8 12 2Z" fill="${c}"/>`,
+    heart:`<path d="M12 21C8 18 2 14 2 9C2 6 4 4 7 4C9 4 11 5 12 7C13 5 15 4 17 4C20 4 22 6 22 9C22 14 16 18 12 21Z" fill="${c}"/>`,
+    trophy:`<rect x="7" y="3" width="10" height="12" rx="5" stroke="${c}" stroke-width="2" fill="none"/><path d="M5 3L7 3M19 3L17 3" stroke="${c}" stroke-width="2" stroke-linecap="round"/><path d="M5 5C4 9 5 12 7 13M19 5C20 9 19 12 17 13" stroke="${c}" stroke-width="1.5" stroke-linecap="round" fill="none"/><line x1="12" y1="15" x2="12" y2="18" stroke="${c}" stroke-width="2"/><line x1="8" y1="21" x2="16" y2="21" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
+  };
+  return `<svg viewBox="0 0 24 24" width="36" height="36">${p[t]||''}</svg>`;
+}
+
+function load(){try{const s=localStorage.getItem(KEY);if(s)runs=JSON.parse(s);}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(runs));}catch(e){}}
+function getApiKey(){return localStorage.getItem(AKEY)||''}
+function openSettings(){document.getElementById('api-key-input').value=getApiKey();document.getElementById('settings-modal').classList.add('open')}
+function closeSettings(){document.getElementById('settings-modal').classList.remove('open')}
+function saveSettings(){localStorage.setItem(AKEY,document.getElementById('api-key-input').value.trim());closeSettings()}
+
+function handleImage(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const prev=document.getElementById('preview-img');
+    prev.src=ev.target.result;
+    prev.style.display='block';
+    document.getElementById('upload-zone').style.display='none';
+    document.getElementById('reset-link').style.display='block';
+    analyzeImage(ev.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeImage(dataUrl){
+  const apiKey=getApiKey();
+  if(!apiKey){openSettings();return;}
+
+  document.getElementById('scanning').style.display='block';
+  document.getElementById('ai-result').style.display='none';
+  pendingAi=null;
+
+  const b64=dataUrl.split(',')[1];
+  const mt=dataUrl.split(';')[0].split(':')[1];
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:400,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mt,data:b64}},
+          {type:'text',text:'This is a Garmin running app screenshot. Respond ONLY with a JSON object, no markdown, no explanation:\n{"minutes":0,"seconds":0,"avg_hr":0,"max_hr":0,"zones":[0,0,0,0,0],"distance_km":0,"avg_pace":""}\nRules: minutes/seconds = total run time. avg_hr/max_hr in bpm (0 if not visible). zones = [z1%,z2%,z3%,z4%,z5%] summing to 100 (all 0 if not visible). distance_km as float. avg_pace as "mm:ss" per km. Return 0 or empty for anything not visible.'}
+        ]}]
+      })
+    });
+    const data=await resp.json();
+    document.getElementById('scanning').style.display='none';
+    if(data.error){alert('API-feil: '+data.error.message);resetUpload();return;}
+    const txt=data.content.find(b=>b.type==='text')?.text||'{}';
+    const ai=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    pendingAi=ai;
+
+    document.getElementById('inp-min').value=ai.minutes||0;
+    document.getElementById('inp-sec').value=ai.seconds||0;
+
+    const fields=[];
+    if(ai.minutes||ai.seconds)fields.push({l:'Tid',v:`${ai.minutes||0}:${(ai.seconds||0).toString().padStart(2,'0')}`});
+    if(ai.avg_hr)fields.push({l:'Snitt puls',v:ai.avg_hr+' bpm'});
+    if(ai.max_hr)fields.push({l:'Maks puls',v:ai.max_hr+' bpm'});
+    if(ai.distance_km)fields.push({l:'Distanse',v:ai.distance_km+' km'});
+    if(ai.avg_pace)fields.push({l:'Snittfart',v:ai.avg_pace+' /km'});
+    document.getElementById('ai-fields').innerHTML=fields.map(f=>`<div class="ai-field"><div class="ai-field-label">${f.l}</div><div class="ai-field-val">${f.v}</div></div>`).join('');
+
+    const zones=ai.zones||[0,0,0,0,0];
+    const hasZ=zones.some(z=>z>0);
+    const bar=document.getElementById('zones-bar');
+    const leg=document.getElementById('zones-legend');
+    if(hasZ){
+      bar.innerHTML=zones.map((z,i)=>z>0?`<div style="width:${z}%;background:${ZC[i]}">${z>10?z+'%':''}</div>`:'').join('');
+      leg.innerHTML=zones.map((z,i)=>z>0?`<span style="font-size:10px;color:#888;display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;border-radius:2px;background:${ZC[i]};display:inline-block"></span>${ZL[i]}: ${z}%</span>`:'').join('');
+    } else {
+      bar.innerHTML='<div style="width:100%;background:#F0E0E8;display:flex;align-items:center;justify-content:center;font-size:10px;color:#C0A0B0">Ingen sonedata funnet</div>';
+      leg.innerHTML='';
+    }
+    document.getElementById('ai-result').style.display='block';
+  }catch(err){
+    document.getElementById('scanning').style.display='none';
+    alert('Kunne ikke analysere bildet. Sjekk API-nøkkelen i innstillinger (⚙️).');
+    resetUpload();
+  }
+}
+
+function resetUpload(){
+  document.getElementById('upload-zone').style.display='block';
+  document.getElementById('preview-img').style.display='none';
+  document.getElementById('preview-img').src='';
+  document.getElementById('ai-result').style.display='none';
+  document.getElementById('reset-link').style.display='none';
+  document.getElementById('img-input').value='';
+  document.getElementById('inp-min').value='';
+  document.getElementById('inp-sec').value='';
+  pendingAi=null;
+}
+
+function addRun(){
+  const err=document.getElementById('err-msg');
+  err.style.display='none';
+  const m=parseInt(document.getElementById('inp-min').value)||0;
+  const s=parseInt(document.getElementById('inp-sec').value)||0;
+  const tot=m*60+s;
+  if(tot<60){err.style.display='block';return;}
+  const prev=runs.length>0?Math.min(...runs.map(x=>x.s)):Infinity;
+  const isRec=tot<prev;
+  const run={s:tot,d:new Date().toLocaleDateString('nb-NO'),r:isRec,rating:parseInt(document.getElementById('rating-slider').value)};
+  if(pendingAi){
+    if(pendingAi.avg_hr)run.avg_hr=pendingAi.avg_hr;
+    if(pendingAi.max_hr)run.max_hr=pendingAi.max_hr;
+    if(pendingAi.avg_pace)run.avg_pace=pendingAi.avg_pace;
+    if(pendingAi.distance_km)run.dist=pendingAi.distance_km;
+    if((pendingAi.zones||[]).some(z=>z>0))run.zones=pendingAi.zones;
+  }
+  runs.push(run);
+  resetUpload();
+  document.getElementById('rating-slider').value=3;updateRating(3);
+  save();render();
+  const msg=pickMessage(run, runs.length, isRec, prev);
+  showToast(msg);
+  if(isRec)launchConfetti();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3800);
+}
+
+function pickMessage(run, runNumber, isRec, prevBest){
+  // 1. Ny rekord – alltid prioritert
+  if(isRec && runNumber>1){
+    const recMsgs=[
+      `NY REKORD! Du er uslåelig! 🌸🔥`,
+      `SLÅ DEG SELV! Prestvannet har aldri sett maken! 👑`,
+      `PB! PB! PB! Du er et monster! 💪🌸`,
+    ];
+    return recMsgs[Math.floor(Math.random()*recMsgs.length)];
+  }
+
+  // 2. Tidsmilepæler – sjekk laveste terskel som nettop ble brutt
+  const timeMsgs=[
+    {t:300, m:`UNDER 5 MINUTTER. Ring NRK. Dette må på nyhetene! 📺🏆`},
+    {t:360, m:`Under 6 minutter?! Er du sikker på at du ikke fløy?! 🕊️🔥`},
+    {t:420, m:`7 minutter rundt Prestvannet... det er ikke menneskelig! 🚀`},
+    {t:480, m:`UNDER 8 MINUTTER! Ring NRK – dette må på nyhetene! 📺👑`},
+    {t:540, m:`9 minutter. NI. MINUTTER. Tromsø har en ny løpelegende! 👑`},
+    {t:600, m:`Under 10 minutter! Tosifret er fortid! 🔥🌸`},
+    {t:660, m:`UNDER 11 MINUTTER! Er du sikker på at du ikke løp snarveien?! 😂🔥`},
+    {t:720, m:`Under 12 minutter – beina dine er raketter! 🚀🌸`},
+    {t:780, m:`13 minutter?! Prestvannet klarer knapt å følge med! 💨`},
+    {t:840, m:`Under 14 minutter – du holder på å finne flytsonen! 🌿✨`},
+    {t:900, m:`Under 15 minutter! Nå begynner det å bli seriøst! 🌸`},
+  ];
+  for(const tm of timeMsgs){
+    if(run.s < tm.t && (prevBest === Infinity || prevBest >= tm.t)){
+      return tm.m;
+    }
+  }
+
+  // 3. Løpsnummer-milepæler
+  const runNumMsgs={
+    1: `You go GIRL! Første runde unna – dette er starten på noe stort! 🌸🌸🌸`,
+    2: `Tilbake igjen! Visste du ville det! 🌿`,
+    3: `3 løp! Du er ikke til å stoppe! 🌊`,
+    5: `5 runder! Prestvannet er ditt hjem nå! 🏡🌸`,
+    10:`10 løp! Du er offisielt en Prestvannet-legende! 🏆`,
+    20:`20 løp... på dette tidspunktet ER du Prestvannet! 🌊`,
+    50:`50 runder. Femti. Du har løpt en hel maraton rundt Prestvannet! 🎖️`,
+  };
+  if(runNumMsgs[runNumber]) return runNumMsgs[runNumber];
+
+  // 4. Slider-baserte meldinger
+  const rating=run.rating||3;
+  const sliderMsgs={
+    1:[
+      `Kroppen sa nei – du sa JA! Det er karakter! 🔥`,
+      `Tyngste løpet? Kanskje. Men du fullførte. Husk det! 💜`,
+    ],
+    2:[
+      `Tøff runde – men se på deg, du er her! 💪🌸`,
+      `Krevende dag, men du møtte opp. Det er alt som teller! 🌿`,
+    ],
+    3:[
+      `Solid runde rundt Prestvannet! Vannet er stolt! 🌊🌸`,
+      `Stødig og sterk – sånn gjør man det! 😊🌸`,
+    ],
+    4:[
+      `Bra dag + løpetur = perfekt combo! 🌿✨`,
+      `Nordnorsk løper på sitt beste! 🏔️🌸`,
+    ],
+    5:[
+      `Du hadde vinger i dag! Kanskje nordlyset hjalp litt? 🌌🌸`,
+      `Neste gang setter du rekord, det lover Prestvannet! 🌊`,
+    ],
+  };
+  const arr=sliderMsgs[rating];
+  if(arr) return arr[Math.floor(Math.random()*arr.length)];
+
+  // 5. Tilfeldige fallback
+  const random=[
+    `Endorfinene dine er på vei – gjør deg klar! 😄🌸`,
+    `Skoene dine fortjener en klem etter det der! 👟🌸`,
+    `GPS-en trodde det var en feil. Det var det ikke! ⚡`,
+    `Fuglene ved Prestvannet twitret om deg akkurat nå! 🐦🌸`,
+    `Legen din ville blitt stolt! (Men du trenger ikke fortelle ham om sliderratingen 😅)`,
+    `Løping i Tromsø – uansett vær, uansett mørke! Du er tøff! 🌨️💪`,
+    `Selv midnattssolen er imponert! ☀️`,
+    `Mørketid? Ikke for deg – du lyser opp Prestvannet! 🕯️🌸`,
+  ];
+  return random[Math.floor(Math.random()*random.length)];
+}
+  const layer=document.getElementById('confetti-layer');
+  const cols=['#F4A0B5','#A8C5A0','#B8D4E8','#FFD4A0','#D4A0F4','#F8C4A0','#FFB8CC','#A0D4B8'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div');
+    const sz=5+Math.random()*9;
+    el.style.cssText=`position:fixed;width:${sz}px;height:${sz}px;background:${cols[i%cols.length]};border-radius:${Math.random()>.5?'50%':'3px'};left:${10+Math.random()*80}%;top:-14px;animation:fall ${1.4+Math.random()*1.1}s ease-out ${Math.random()*.8}s forwards`;
+    layer.appendChild(el);
+    setTimeout(()=>el.remove(),3200);
+  }
+  const c=document.getElementById('pr-card');
+  c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');
+}
+
+function render(){
+  if(runs.length>0){
+    const best=Math.min(...runs.map(r=>r.s));
+    const br=runs.find(r=>r.s===best);
+    document.getElementById('pr-time').textContent=fmt(best);
+    document.getElementById('pr-date').textContent='Satt '+br.d;
+    document.getElementById('run-count').textContent=runs.length;
+    document.getElementById('last-run').textContent=fmt(runs[runs.length-1].s);
+  }
+  const rl=document.getElementById('run-list');
+  const recent=[...runs].reverse().slice(0,6);
+  if(recent.length===0){
+    rl.innerHTML='<div style="text-align:center;padding:1.5rem;color:#C0A0B0;font-size:13px">Ingen løp ennå – legg til ditt første!</div>';
+  } else {
+    rl.innerHTML=recent.map(r=>{
+      const meta=[];
+      if(r.avg_hr)meta.push('♥ '+r.avg_hr+' bpm');
+      if(r.avg_pace)meta.push('⏱ '+r.avg_pace+'/km');
+      if(r.dist)meta.push('📍 '+r.dist+' km');
+      const ratingEmoji=r.rating?RATINGS[r.rating-1].emoji:'';
+      const z=r.zones&&r.zones.some(v=>v>0)?r.zones:null;
+      return `<div class="run-item ${r.r?'rec':'norm'}">
+        <div class="run-item-top">
+          <div class="run-item-left">
+            <div class="run-date">${r.d}${ratingEmoji?' <span style="font-size:15px">'+ratingEmoji+'</span>':''}</div>
+            ${meta.length?`<div class="run-meta">${meta.join(' · ')}</div>`:''}
+            ${r.r?'<div class="rec-badge"><svg viewBox="0 0 12 12" width="10"><polygon points="6,1 7.5,4.5 11,4.5 8.5,7 9.5,10.5 6,8.5 2.5,10.5 3.5,7 1,4.5 4.5,4.5" fill="#C4607A"/></svg>Personlig rekord</div>':''}
+          </div>
+          <div class="run-time">${fmt(r.s)}</div>
+        </div>
+        ${z?`<div class="run-zones-mini">${z.map((v,i)=>v>0?`<div style="width:${v}%;background:${ZC[i]}"></div>`:'').join('')}</div>`:''}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('badges-grid').innerHTML=BADGES.map(b=>{
+    const e=b.ok(runs);
+    return `<div class="badge-card ${e?'earned':'locked'}"><div class="badge-icon">${icon(b.ic,e)}</div><div class="badge-name">${b.label}</div><div class="badge-desc">${b.desc}</div></div>`;
+  }).join('');
+}
+
+function renderChart(){
+  if(runs.length===0){
+    document.getElementById('prog-empty').style.display='block';
+    document.getElementById('prog-content').style.display='none';
+    return;
+  }
+  document.getElementById('prog-empty').style.display='none';
+  document.getElementById('prog-content').style.display='block';
+  const best=Math.min(...runs.map(r=>r.s));
+  const avg=Math.round(runs.reduce((a,r)=>a+r.s,0)/runs.length);
+  document.getElementById('cm-best').textContent=fmt(best);
+  document.getElementById('cm-avg').textContent=fmt(avg);
+  document.getElementById('cm-last').textContent=fmt(runs[runs.length-1].s);
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  chartInst=new Chart(document.getElementById('prog-chart'),{
+    type:'line',
+    data:{
+      labels:runs.map((_,i)=>'#'+(i+1)),
+      datasets:[{
+        data:runs.map(r=>parseFloat((r.s/60).toFixed(2))),
+        borderColor:'#F4A0B5',backgroundColor:'rgba(244,160,181,0.08)',
+        pointBackgroundColor:runs.map(r=>r.r?'#C4607A':'#F4A0B5'),
+        pointBorderColor:'white',pointBorderWidth:2.5,pointRadius:7,
+        fill:true,tension:0.4,borderWidth:2.5,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(Math.round(ctx.raw*60))}}},
+      scales:{
+        y:{reverse:true,grid:{color:'rgba(244,160,181,0.12)'},ticks:{color:'#B08898',callback:v=>{const m=Math.floor(v);const s=Math.round((v-m)*60);return m+':'+(s<10?'0':'')+s}}},
+        x:{grid:{display:false},ticks:{color:'#B08898',font:{size:12}}},
+      }
+    }
+  });
+  const withZ=runs.filter(r=>r.zones&&r.zones.some(z=>z>0));
+  const hrSec=document.getElementById('hr-section');
+  if(withZ.length>0){
+    hrSec.style.display='block';
+    document.getElementById('zones-key').innerHTML=ZL.map((l,i)=>`<span style="font-size:11px;color:#888;display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${ZC[i]};display:inline-block"></span>${l}</span>`).join('');
+    document.getElementById('hr-rows').innerHTML=withZ.map(r=>`
+      <div class="hr-run-row">
+        <div class="hr-run-num">#${runs.indexOf(r)+1}</div>
+        <div class="hr-zones-bar">${r.zones.map((z,i)=>z>0?`<div style="width:${z}%;background:${ZC[i]}"></div>`:'').join('')}</div>
+        ${r.avg_hr?`<div class="hr-avg">${r.avg_hr}</div>`:'<div class="hr-avg"></div>'}
+      </div>`).join('');
+  } else {
+    hrSec.style.display='none';
+  }
+}
+
+function go(tab,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+tab).classList.add('on');
+  btn.classList.add('on');
+  if(tab==='prog')renderChart();
+}
+
+load();render();
+</script>
+</body>
+</html>
